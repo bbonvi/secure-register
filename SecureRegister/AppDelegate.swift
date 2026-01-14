@@ -6,10 +6,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var menu: NSMenu!
     private var permissionWasDenied = false
+    private var hotkeyManager: HotkeyManager?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        checkAccessibilityPermission()
         setupMenuBar()
+        checkAccessibilityPermission()
+        setupHotkeys()
+    }
+
+    // MARK: - Hotkey Setup
+
+    private func setupHotkeys() {
+        guard AXIsProcessTrusted() else { return }
+
+        hotkeyManager = HotkeyManager()
+        hotkeyManager?.delegate = self
+
+        if hotkeyManager?.start() == false {
+            hotkeyManager = nil
+        }
     }
 
     // MARK: - Permission Checking
@@ -23,6 +38,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationDidBecomeActive(_ notification: Notification) {
         guard permissionWasDenied, AXIsProcessTrusted() else { return }
         permissionWasDenied = false
+        setupHotkeys()
     }
 
     private func showAccessibilityAlert() {
@@ -95,10 +111,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func clearAllRegisters() {
-        // Will be implemented in Section C
+        RegisterStore.shared.clearAll()
+        rebuildMenu()
     }
 
     @objc private func openPreferences() {
-        // Will be implemented in Section H
+        // TODO: Open preferences window
+    }
+}
+
+// MARK: - HotkeyManagerDelegate
+
+extension AppDelegate: HotkeyManagerDelegate {
+    func hotkeyManagerDidTriggerRegisterMode(_ manager: HotkeyManager) {
+        // TODO: Show registration panel (Section F)
+        print("[DEBUG] Register mode triggered")
+    }
+
+    func hotkeyManager(_ manager: HotkeyManager, didTriggerRecallForKey key: Character) {
+        // TODO: Inject keystrokes for register (Section E + F integration)
+        print("[DEBUG] Recall triggered for key: \(key)")
     }
 }
