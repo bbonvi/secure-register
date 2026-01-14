@@ -1,12 +1,45 @@
 import AppKit
 import SwiftUI
+import ApplicationServices
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var menu: NSMenu!
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        checkAccessibilityPermission()
         setupMenuBar()
+    }
+
+    // MARK: - Permission Checking
+
+    private func checkAccessibilityPermission() {
+        guard !AXIsProcessTrusted() else { return }
+        showAccessibilityAlert()
+    }
+
+    private func showAccessibilityAlert() {
+        let alert = NSAlert()
+        alert.messageText = "Accessibility Permission Required"
+        alert.informativeText = """
+            Secure Register needs Accessibility access to capture global hotkeys \
+            and type your stored secrets into other applications.
+
+            Please enable Accessibility for Secure Register in System Settings.
+            """
+        alert.alertStyle = .warning
+        alert.addButton(withTitle: "Open System Settings")
+        alert.addButton(withTitle: "Later")
+
+        let response = alert.runModal()
+        if response == .alertFirstButtonReturn {
+            openAccessibilitySettings()
+        }
+    }
+
+    private func openAccessibilitySettings() {
+        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
+        NSWorkspace.shared.open(url)
     }
 
     private func setupMenuBar() {
