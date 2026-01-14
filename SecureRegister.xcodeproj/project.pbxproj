@@ -11,6 +11,10 @@
 		A10000010000000000000002 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000002 /* AppDelegate.swift */; };
 		A10000010000000000000003 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000003 /* Assets.xcassets */; };
 		A10000010000000000000010 /* SecureRegisterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000010 /* SecureRegisterTests.swift */; };
+		A10000010000000000000020 /* SecureMemory.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000020 /* SecureMemory.swift */; };
+		A10000010000000000000021 /* SecureMemoryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000021 /* SecureMemoryTests.swift */; };
+		A10000010000000000000022 /* RegisterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000022 /* RegisterStore.swift */; };
+		A10000010000000000000023 /* RegisterStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000023 /* RegisterStoreTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,6 +36,10 @@
 		A20000010000000000000006 /* SecureRegister.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = SecureRegister.entitlements; sourceTree = "<group>"; };
 		A20000010000000000000010 /* SecureRegisterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureRegisterTests.swift; sourceTree = "<group>"; };
 		A20000010000000000000011 /* SecureRegisterTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SecureRegisterTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000010000000000000020 /* SecureMemory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureMemory.swift; sourceTree = "<group>"; };
+		A20000010000000000000021 /* SecureMemoryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SecureMemoryTests.swift; sourceTree = "<group>"; };
+		A20000010000000000000022 /* RegisterStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterStore.swift; sourceTree = "<group>"; };
+		A20000010000000000000023 /* RegisterStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterStoreTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -88,6 +96,7 @@
 		A70000010000000000000004 /* Models */ = {
 			isa = PBXGroup;
 			children = (
+				A20000010000000000000022 /* RegisterStore.swift */,
 			);
 			path = Models;
 			sourceTree = "<group>";
@@ -103,6 +112,8 @@
 			isa = PBXGroup;
 			children = (
 				A20000010000000000000010 /* SecureRegisterTests.swift */,
+				A20000010000000000000021 /* SecureMemoryTests.swift */,
+				A20000010000000000000023 /* RegisterStoreTests.swift */,
 			);
 			path = SecureRegisterTests;
 			sourceTree = "<group>";
@@ -110,6 +121,7 @@
 		A70000010000000000000007 /* Services */ = {
 			isa = PBXGroup;
 			children = (
+				A20000010000000000000020 /* SecureMemory.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -207,6 +219,8 @@
 			files = (
 				A10000010000000000000001 /* SecureRegisterApp.swift in Sources */,
 				A10000010000000000000002 /* AppDelegate.swift in Sources */,
+				A10000010000000000000020 /* SecureMemory.swift in Sources */,
+				A10000010000000000000022 /* RegisterStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -215,6 +229,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000010000000000000010 /* SecureRegisterTests.swift in Sources */,
+				A10000010000000000000021 /* SecureMemoryTests.swift in Sources */,
+				A10000010000000000000023 /* RegisterStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
