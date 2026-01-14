@@ -129,7 +129,22 @@ extension AppDelegate: HotkeyManagerDelegate {
     }
 
     func hotkeyManager(_ manager: HotkeyManager, didTriggerRecallForKey key: Character) {
-        // TODO: Inject keystrokes for register (Section E + F integration)
-        print("[DEBUG] Recall triggered for key: \(key)")
+        // Get decrypted register value
+        guard var plaintext = try? RegisterStore.shared.get(key: key) else {
+            // Empty register or decryption failed: silent no-op per spec
+            return
+        }
+
+        // Inject keystrokes, then zero the plaintext
+        KeystrokeInjector.type(plaintext) {
+            // Zero plaintext after injection completes (caller responsibility)
+            plaintext.withUnsafeMutableBytes { buffer in
+                if let baseAddress = buffer.baseAddress {
+                    _ = SecureMemory.secureZero(baseAddress, count: buffer.count)
+                }
+            }
+            // Clear the array reference
+            plaintext = []
+        }
     }
 }

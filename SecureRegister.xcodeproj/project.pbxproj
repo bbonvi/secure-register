@@ -16,6 +16,7 @@
 		A10000010000000000000022 /* RegisterStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000022 /* RegisterStore.swift */; };
 		A10000010000000000000023 /* RegisterStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000023 /* RegisterStoreTests.swift */; };
 		A10000010000000000000024 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000024 /* HotkeyManager.swift */; };
+		A10000010000000000000025 /* KeystrokeInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000025 /* KeystrokeInjector.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -42,6 +43,7 @@
 		A20000010000000000000022 /* RegisterStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterStore.swift; sourceTree = "<group>"; };
 		A20000010000000000000023 /* RegisterStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterStoreTests.swift; sourceTree = "<group>"; };
 		A20000010000000000000024 /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
+		A20000010000000000000025 /* KeystrokeInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeystrokeInjector.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -124,6 +126,7 @@
 			isa = PBXGroup;
 			children = (
 				A20000010000000000000024 /* HotkeyManager.swift */,
+				A20000010000000000000025 /* KeystrokeInjector.swift */,
 				A20000010000000000000020 /* SecureMemory.swift */,
 			);
 			path = Services;
@@ -223,6 +226,7 @@
 				A10000010000000000000001 /* SecureRegisterApp.swift in Sources */,
 				A10000010000000000000002 /* AppDelegate.swift in Sources */,
 				A10000010000000000000024 /* HotkeyManager.swift in Sources */,
+				A10000010000000000000025 /* KeystrokeInjector.swift in Sources */,
 				A10000010000000000000020 /* SecureMemory.swift in Sources */,
 				A10000010000000000000022 /* RegisterStore.swift in Sources */,
 			);

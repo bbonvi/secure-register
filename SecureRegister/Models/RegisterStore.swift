@@ -6,7 +6,7 @@ import Foundation
 /// Values are stored encrypted; only keys are exposed for display.
 struct Register {
     let key: Character
-    let ciphertext: Data
+    var ciphertext: Data
     let nonce: Data
 }
 
