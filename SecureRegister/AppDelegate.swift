@@ -7,6 +7,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var menu: NSMenu!
     private var permissionWasDenied = false
     private var hotkeyManager: HotkeyManager?
+    private var registerPanel: RegisterInputPanelController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupMenuBar()
@@ -124,8 +125,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
 extension AppDelegate: HotkeyManagerDelegate {
     func hotkeyManagerDidTriggerRegisterMode(_ manager: HotkeyManager) {
-        // TODO: Show registration panel (Section F)
-        print("[DEBUG] Register mode triggered")
+        // Dismiss any existing panel first
+        registerPanel?.dismiss()
+
+        // Create and show new panel
+        registerPanel = RegisterInputPanelController()
+        registerPanel?.show { [weak self] in
+            // Refresh menu on dismiss (register may have been added)
+            self?.rebuildMenu()
+        }
     }
 
     func hotkeyManager(_ manager: HotkeyManager, didTriggerRecallForKey key: Character) {
