@@ -8,11 +8,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var permissionWasDenied = false
     private var hotkeyManager: HotkeyManager?
     private var registerPanel: RegisterInputPanelController?
+    private var preferencesWindowController: PreferencesWindowController?
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         setupMenuBar()
         checkAccessibilityPermission()
         setupHotkeys()
+        setupNotifications()
+    }
+
+    private func setupNotifications() {
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(shortcutConfigDidChange),
+            name: .shortcutConfigDidChange,
+            object: nil
+        )
+    }
+
+    @objc private func shortcutConfigDidChange() {
+        hotkeyManager?.reloadConfig()
     }
 
     // MARK: - Hotkey Setup
@@ -140,7 +155,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func openPreferences() {
-        // TODO: Open preferences window
+        if preferencesWindowController == nil {
+            preferencesWindowController = PreferencesWindowController()
+        }
+        preferencesWindowController?.show()
     }
 }
 

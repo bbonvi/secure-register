@@ -18,6 +18,7 @@
 		A10000010000000000000024 /* HotkeyManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000024 /* HotkeyManager.swift */; };
 		A10000010000000000000025 /* KeystrokeInjector.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000025 /* KeystrokeInjector.swift */; };
 		A10000010000000000000026 /* RegisterInputPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000026 /* RegisterInputPanel.swift */; };
+		A10000010000000000000027 /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000027 /* PreferencesView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -46,6 +47,7 @@
 		A20000010000000000000024 /* HotkeyManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HotkeyManager.swift; sourceTree = "<group>"; };
 		A20000010000000000000025 /* KeystrokeInjector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeystrokeInjector.swift; sourceTree = "<group>"; };
 		A20000010000000000000026 /* RegisterInputPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RegisterInputPanel.swift; sourceTree = "<group>"; };
+		A20000010000000000000027 /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -110,6 +112,7 @@
 		A70000010000000000000005 /* Views */ = {
 			isa = PBXGroup;
 			children = (
+				A20000010000000000000027 /* PreferencesView.swift */,
 				A20000010000000000000026 /* RegisterInputPanel.swift */,
 			);
 			path = Views;
@@ -231,6 +234,7 @@
 				A10000010000000000000024 /* HotkeyManager.swift in Sources */,
 				A10000010000000000000025 /* KeystrokeInjector.swift in Sources */,
 				A10000010000000000000026 /* RegisterInputPanel.swift in Sources */,
+				A10000010000000000000027 /* PreferencesView.swift in Sources */,
 				A10000010000000000000020 /* SecureMemory.swift in Sources */,
 				A10000010000000000000022 /* RegisterStore.swift in Sources */,
 			);
