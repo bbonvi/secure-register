@@ -5,6 +5,7 @@ import ApplicationServices
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var menu: NSMenu!
+    private var permissionWasDenied = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         checkAccessibilityPermission()
@@ -15,7 +16,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func checkAccessibilityPermission() {
         guard !AXIsProcessTrusted() else { return }
+        permissionWasDenied = true
         showAccessibilityAlert()
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        guard permissionWasDenied, AXIsProcessTrusted() else { return }
+        permissionWasDenied = false
     }
 
     private func showAccessibilityAlert() {
