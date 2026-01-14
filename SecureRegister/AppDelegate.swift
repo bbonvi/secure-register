@@ -82,25 +82,42 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     func rebuildMenu() {
         menu.removeAllItems()
 
-        let registersItem = NSMenuItem(title: "No registers set", action: nil, keyEquivalent: "")
+        // Active registers display
+        let activeKeys = RegisterStore.shared.activeKeys
+        let registersItem: NSMenuItem
+        if activeKeys.isEmpty {
+            registersItem = NSMenuItem(title: "No registers set", action: nil, keyEquivalent: "")
+        } else {
+            let keysList = activeKeys.map { String($0) }.joined(separator: ", ")
+            registersItem = NSMenuItem(title: "Registers: \(keysList)", action: nil, keyEquivalent: "")
+        }
         registersItem.isEnabled = false
         menu.addItem(registersItem)
 
         menu.addItem(NSMenuItem.separator())
 
+        // Clear Register submenu
         let clearSubmenu = NSMenu()
+        for key in activeKeys {
+            let item = NSMenuItem(title: String(key), action: #selector(clearRegister(_:)), keyEquivalent: "")
+            item.target = self
+            item.representedObject = key
+            clearSubmenu.addItem(item)
+        }
         let clearItem = NSMenuItem(title: "Clear Register", action: nil, keyEquivalent: "")
         clearItem.submenu = clearSubmenu
-        clearItem.isEnabled = false
+        clearItem.isEnabled = !activeKeys.isEmpty
         menu.addItem(clearItem)
 
+        // Clear All Registers
         let clearAllItem = NSMenuItem(title: "Clear All Registers", action: #selector(clearAllRegisters), keyEquivalent: "")
         clearAllItem.target = self
-        clearAllItem.isEnabled = false
+        clearAllItem.isEnabled = !activeKeys.isEmpty
         menu.addItem(clearAllItem)
 
         menu.addItem(NSMenuItem.separator())
 
+        // Preferences
         let prefsItem = NSMenuItem(title: "Preferences...", action: #selector(openPreferences), keyEquivalent: ",")
         prefsItem.target = self
         menu.addItem(prefsItem)
@@ -109,6 +126,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         let quitItem = NSMenuItem(title: "Quit", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
         menu.addItem(quitItem)
+    }
+
+    @objc private func clearRegister(_ sender: NSMenuItem) {
+        guard let key = sender.representedObject as? Character else { return }
+        RegisterStore.shared.clear(key: key)
+        rebuildMenu()
     }
 
     @objc private func clearAllRegisters() {
