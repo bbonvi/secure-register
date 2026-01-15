@@ -12,7 +12,7 @@ https://github.com/user-attachments/assets/76fce2aa-f0df-47e0-8045-767e87325e79
 
 ## Why?
 
-I use an external keyboard with my MacBook across the room. No Touch ID. Typing my password dozens of times a day gets old fast. But I'm not about to store it in a plaintext file or clipboard manager.
+I use an external keyboard with my MacBook at a distance. No Touch ID. Typing my password dozens of times a day gets old fast. But I'm not about to store it in a plaintext file or clipboard manager.
 
 This app keeps secrets in encrypted RAM. Nothing hits disk. Quit the app, secrets are gone.
 
