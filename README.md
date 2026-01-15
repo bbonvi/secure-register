@@ -50,10 +50,104 @@ Won't protect you from root or a debugger. See `TODO.md` for future hardening.
 
 ## Building
 
+### Quick Start (Xcode)
+
 ```bash
 open SecureRegister.xcodeproj
 # ⌘R to run
 ```
+
+### Command Line
+
+```bash
+make run      # Build debug + launch (resets Accessibility permission)
+make release  # Build production version
+make install  # Build + copy to /Applications
+make clean    # Remove build artifacts
+```
+
+| Command | Description |
+|---------|-------------|
+| `make build` | Build debug version |
+| `make run` | Kill existing, reset TCC, build, launch |
+| `make release` | Build optimized release version |
+| `make install` | Build release and install to /Applications |
+| `make reset` | Reset Accessibility permission only |
+| `make path` | Print path to built .app |
+| `make open` | Open build folder in Finder |
+| `make clean` | Clean all build artifacts |
+
+### Development Iteration
+
+For fast iteration without re-granting Accessibility permissions each rebuild:
+
+```bash
+make run
+```
+
+This clears the TCC database entry before building, so macOS recognizes the rebuilt app as the same trusted app.
+
+**Note:** Your terminal needs **Full Disk Access** (System Settings → Privacy & Security → Full Disk Access) for the TCC reset to work.
+
+### Build Outputs
+
+| Config | Location |
+|--------|----------|
+| Debug | `build/Build/Products/Debug/SecureRegister.app` |
+| Release | `build/Build/Products/Release/SecureRegister.app` |
+| Archive | `build/SecureRegister.xcarchive` |
+| Export | `build/export/SecureRegister.app` |
+| DMG | `build/SecureRegister.dmg` |
+
+## Distribution
+
+For sharing with others, apps need to be signed and notarized to avoid Gatekeeper warnings.
+
+### Requirements
+
+- **Apple Developer Program** ($99/year) — [developer.apple.com](https://developer.apple.com/programs/)
+- **Developer ID certificate** — Created automatically when you enroll
+- **App-specific password** — Create at [appleid.apple.com](https://appleid.apple.com) → Security → App-Specific Passwords
+
+### Setup
+
+1. **Update ExportOptions.plist** — Uncomment and fill in your Team ID
+2. **Configure Xcode signing** — Select your team in Signing & Capabilities
+3. **Set environment variables** for notarization:
+
+```bash
+export APPLE_ID='you@example.com'
+export TEAM_ID='XXXXXXXXXX'          # Find at developer.apple.com/account
+export APP_PASSWORD='xxxx-xxxx-xxxx-xxxx'
+```
+
+### Build & Distribute
+
+```bash
+# Full pipeline: archive → sign → dmg → notarize → staple
+make dist
+
+# Or step by step:
+make archive    # Create .xcarchive
+make export     # Sign with Developer ID
+make dmg        # Create DMG
+make notarize   # Submit to Apple (takes 1-5 min)
+make staple     # Attach ticket to DMG
+```
+
+The final `build/SecureRegister.dmg` can be distributed to anyone — no Gatekeeper warnings.
+
+### Without $99 Account
+
+You can still create DMGs for personal use:
+
+```bash
+make dmg  # Will fail at signing, but...
+```
+
+To share without notarization, recipients must:
+1. Right-click → Open (bypasses "unidentified developer" warning)
+2. Or: `xattr -cr /Applications/SecureRegister.app`
 
 ## License
 
