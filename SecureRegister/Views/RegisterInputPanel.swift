@@ -27,6 +27,7 @@ final class RegisterInputPanelController {
     private var keyMonitor: Any?
     private var valueText: String = ""
     private var onDismiss: (() -> Void)?
+    private var previousApp: NSRunningApplication?
 
     // Valid register keys (a-z, 0-9)
     private static let validKeys: Set<Character> = Set("abcdefghijklmnopqrstuvwxyz0123456789")
@@ -37,6 +38,9 @@ final class RegisterInputPanelController {
     /// - Parameter onDismiss: Called when the panel is dismissed (for any reason).
     func show(onDismiss: (() -> Void)? = nil) {
         guard panel == nil else { return }
+
+        // Capture the currently active app before we steal focus
+        previousApp = NSWorkspace.shared.frontmostApplication
 
         self.onDismiss = onDismiss
         phase = .selectKey
@@ -59,6 +63,12 @@ final class RegisterInputPanelController {
         panel?.orderOut(nil)
         panel = nil
         hostingView = nil
+
+        // Restore focus to the previously active application
+        if let app = previousApp, app.bundleIdentifier != Bundle.main.bundleIdentifier {
+            app.activate()
+        }
+        previousApp = nil
 
         onDismiss?()
         onDismiss = nil
