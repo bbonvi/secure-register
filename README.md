@@ -1,6 +1,14 @@
+<p align="center">
+  <img src="SecureRegister/Assets.xcassets/AppIcon.appiconset/icon_256x256@2x.png" width="128" alt="Secure Register icon">
+</p>
+
 # Secure Register
 
 Store passwords in memory, recall them with a hotkey.
+
+## Demo
+
+<video src="demo.mp4" controls width="600"></video>
 
 ## Why?
 
