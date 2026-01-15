@@ -11,7 +11,7 @@ This app keeps secrets in encrypted RAM. Nothing hits disk. Quit the app, secret
 ## Features
 
 - Secrets stay in RAM, encrypted (AES-256-GCM)
-- Global hotkeys work anywhere
+- Global hotkeys work anywhere, including secure input fields (password prompts, sudo, etc.)
 - Types passwords directly, bypasses clipboard
 - Menu bar only, minimal UI
 - Shortcuts are configurable
