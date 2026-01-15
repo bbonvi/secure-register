@@ -34,14 +34,13 @@ Shows which registers are set (just the keys, never values). Clear individual re
 
 ## Security
 
-| Layer | What it does |
-|-------|--------------|
-| Storage | AES-256-GCM with ephemeral session key |
-| Memory | `mlock()` keeps it out of swap |
-| Cleanup | Zeroed on clear/quit |
-| Input | Secure Event Input during entry |
+Secrets are encrypted in RAM with AES-256-GCM. The encryption key is generated fresh each launch and stored in `mlock()`'d memory, which tells the OS to never swap it to disk. The encrypted blobs can end up in swap, but they're useless without the key.
 
-Won't protect you from root or a debugger. See `TODO.md` for future hardening.
+On clear or quit, all buffers are zeroed with `memset_s()` (can't be optimized away by the compiler).
+
+During secret entry, Secure Event Input is enabled to block other apps from snooping keystrokes.
+
+**Limitations:** This won't stop someone with root access or a debugger attached. It's meant to protect against swap file forensics, crash dumps, and casual memory inspection.
 
 ## Requirements
 
