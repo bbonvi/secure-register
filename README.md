@@ -8,7 +8,7 @@ Store passwords in memory, recall them with a hotkey.
 
 ## Demo
 
-<video src="demo.mp4" controls width="600"></video>
+https://github.com/user-attachments/assets/76fce2aa-f0df-47e0-8045-767e87325e79
 
 ## Why?
 
