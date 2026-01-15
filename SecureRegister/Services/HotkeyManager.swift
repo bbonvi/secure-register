@@ -20,10 +20,29 @@ struct ShortcutConfig: Equatable {
     var recallModifiers: CGEventFlags
 
     static let `default` = ShortcutConfig(
-        masterModifiers: [.maskShift, .maskCommand, .maskAlternate],
+        masterModifiers: [.maskShift, .maskCommand, .maskAlternate, .maskControl],
         masterKeyCode: CGKeyCode(kVK_ANSI_C),
-        recallModifiers: [.maskShift, .maskCommand, .maskAlternate]
+        recallModifiers: [.maskShift, .maskCommand, .maskAlternate, .maskControl]
     )
+
+    /// Convert CGEventFlags to Carbon modifier flags
+    var carbonRecallModifiers: UInt32 {
+        var result: UInt32 = 0
+        if recallModifiers.contains(.maskShift) { result |= UInt32(shiftKey) }
+        if recallModifiers.contains(.maskControl) { result |= UInt32(controlKey) }
+        if recallModifiers.contains(.maskAlternate) { result |= UInt32(optionKey) }
+        if recallModifiers.contains(.maskCommand) { result |= UInt32(cmdKey) }
+        return result
+    }
+
+    var carbonMasterModifiers: UInt32 {
+        var result: UInt32 = 0
+        if masterModifiers.contains(.maskShift) { result |= UInt32(shiftKey) }
+        if masterModifiers.contains(.maskControl) { result |= UInt32(controlKey) }
+        if masterModifiers.contains(.maskAlternate) { result |= UInt32(optionKey) }
+        if masterModifiers.contains(.maskCommand) { result |= UInt32(cmdKey) }
+        return result
+    }
 }
 
 // MARK: - HotkeyManager
@@ -34,14 +53,26 @@ final class HotkeyManager {
 
     weak var delegate: HotkeyManagerDelegate?
 
+    // CGEvent tap (for master shortcut - used when NOT in secure input)
     private var eventTap: CFMachPort?
     private var runLoopSource: CFRunLoopSource?
+
+    // Carbon Hot Keys (for recall shortcuts - works even during secure input!)
+    private var carbonEventHandler: EventHandlerRef?
+    private var registeredHotKeys: [EventHotKeyRef] = []
+    private var hotKeyIdToCharacter: [UInt32: Character] = [:]
+
     private var isRunning = false
 
     private(set) var config: ShortcutConfig {
         didSet {
             if oldValue != config {
                 saveConfig()
+                // Re-register hotkeys with new config
+                if isRunning {
+                    unregisterCarbonHotKeys()
+                    registerCarbonHotKeys()
+                }
             }
         }
     }
@@ -92,12 +123,18 @@ final class HotkeyManager {
     /// Starts listening for global hotkeys. Returns false if permission denied or tap creation fails.
     @discardableResult
     func start() -> Bool {
-        guard !isRunning else { return true }
+        guard !isRunning else {
+            NSLog("🔑 [HotkeyManager] Already running")
+            return true
+        }
 
         // Check accessibility permission
         guard AXIsProcessTrusted() else {
+            NSLog("🔑 [HotkeyManager] AXIsProcessTrusted failed")
             return false
         }
+
+        NSLog("🔑 [HotkeyManager] Creating event tap...")
 
         // Create event tap
         let eventMask: CGEventMask = (1 << CGEventType.keyDown.rawValue)
@@ -119,8 +156,11 @@ final class HotkeyManager {
             },
             userInfo: selfPtr
         ) else {
+            NSLog("🔑 [HotkeyManager] CGEvent.tapCreate FAILED!")
             return false
         }
+
+        NSLog("🔑 [HotkeyManager] Event tap created successfully")
 
         eventTap = tap
         runLoopSource = CFMachPortCreateRunLoopSource(kCFAllocatorDefault, tap, 0)
@@ -128,17 +168,20 @@ final class HotkeyManager {
         if let source = runLoopSource {
             CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
             CGEvent.tapEnable(tap: tap, enable: true)
-            isRunning = true
-            return true
         }
 
-        return false
+        // Register Carbon hot keys (these work during Secure Input!)
+        registerCarbonHotKeys()
+
+        isRunning = true
+        return true
     }
 
     /// Stops listening for global hotkeys.
     func stop() {
         guard isRunning else { return }
 
+        // Stop CGEvent tap
         if let tap = eventTap {
             CGEvent.tapEnable(tap: tap, enable: false)
         }
@@ -149,7 +192,134 @@ final class HotkeyManager {
 
         eventTap = nil
         runLoopSource = nil
+
+        // Stop Carbon hot keys
+        unregisterCarbonHotKeys()
+
         isRunning = false
+    }
+
+    // MARK: - Carbon Hot Key Registration (works during Secure Input!)
+
+    private func registerCarbonHotKeys() {
+        // Install event handler if not already installed
+        if carbonEventHandler == nil {
+            var eventType = EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32(kEventHotKeyPressed))
+
+            let selfPtr = Unmanaged.passUnretained(self).toOpaque()
+
+            let status = InstallEventHandler(
+                GetApplicationEventTarget(),
+                { (_, event, userData) -> OSStatus in
+                    guard let userData = userData else { return OSStatus(eventNotHandledErr) }
+                    let manager = Unmanaged<HotkeyManager>.fromOpaque(userData).takeUnretainedValue()
+                    return manager.handleCarbonHotKeyEvent(event)
+                },
+                1,
+                &eventType,
+                selfPtr,
+                &carbonEventHandler
+            )
+
+            if status != noErr {
+                NSLog("🔑 [HotkeyManager] Failed to install Carbon event handler: \(status)")
+                return
+            }
+        }
+
+        // Register hotkeys for all valid register keys (a-z, 0-9) except the master key
+        let modifiers = config.carbonRecallModifiers
+        var hotKeyId: UInt32 = 1
+
+        for (keyCode, char) in Self.keyCodeToCharacter {
+            // Skip the master key (e.g., 'c')
+            if keyCode == config.masterKeyCode {
+                continue
+            }
+
+            var hotKeyRef: EventHotKeyRef?
+            let hotKeyID = EventHotKeyID(signature: OSType(0x5352_4547), id: hotKeyId)  // "SREG"
+
+            let status = RegisterEventHotKey(
+                UInt32(keyCode),
+                modifiers,
+                hotKeyID,
+                GetApplicationEventTarget(),
+                0,
+                &hotKeyRef
+            )
+
+            if status == noErr, let ref = hotKeyRef {
+                registeredHotKeys.append(ref)
+                hotKeyIdToCharacter[hotKeyId] = char
+                hotKeyId += 1
+            }
+        }
+
+        // Also register the master shortcut via Carbon (for secure input compatibility)
+        var masterHotKeyRef: EventHotKeyRef?
+        let masterHotKeyID = EventHotKeyID(signature: OSType(0x5352_4547), id: 0)  // ID 0 = master
+
+        let masterStatus = RegisterEventHotKey(
+            UInt32(config.masterKeyCode),
+            config.carbonMasterModifiers,
+            masterHotKeyID,
+            GetApplicationEventTarget(),
+            0,
+            &masterHotKeyRef
+        )
+
+        if masterStatus == noErr, let ref = masterHotKeyRef {
+            registeredHotKeys.append(ref)
+        }
+
+        NSLog("🔑 [HotkeyManager] Registered \(registeredHotKeys.count) Carbon hot keys")
+    }
+
+    private func unregisterCarbonHotKeys() {
+        for hotKeyRef in registeredHotKeys {
+            UnregisterEventHotKey(hotKeyRef)
+        }
+        registeredHotKeys.removeAll()
+        hotKeyIdToCharacter.removeAll()
+
+        if let handler = carbonEventHandler {
+            RemoveEventHandler(handler)
+            carbonEventHandler = nil
+        }
+    }
+
+    private func handleCarbonHotKeyEvent(_ event: EventRef?) -> OSStatus {
+        guard let event = event else { return OSStatus(eventNotHandledErr) }
+
+        var hotKeyID = EventHotKeyID()
+        let status = GetEventParameter(
+            event,
+            UInt32(kEventParamDirectObject),
+            UInt32(typeEventHotKeyID),
+            nil,
+            MemoryLayout<EventHotKeyID>.size,
+            nil,
+            &hotKeyID
+        )
+
+        guard status == noErr else { return status }
+
+        if hotKeyID.id == 0 {
+            // Master shortcut
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.delegate?.hotkeyManagerDidTriggerRegisterMode(self)
+            }
+        } else if let char = hotKeyIdToCharacter[hotKeyID.id] {
+            // Recall shortcut
+            DispatchQueue.main.async { [weak self] in
+                guard let self = self else { return }
+                self.delegate?.hotkeyManager(self, didTriggerRecallForKey: char)
+            }
+        }
+
+        return noErr
     }
 
     /// Updates the shortcut configuration and restarts if needed.
@@ -171,6 +341,7 @@ final class HotkeyManager {
     ) -> Unmanaged<CGEvent>? {
         // Handle tap being disabled (e.g., system timeout)
         if type == .tapDisabledByTimeout || type == .tapDisabledByUserInput {
+            NSLog("🔑 [HotkeyManager] Tap was disabled, re-enabling...")
             if let tap = eventTap {
                 CGEvent.tapEnable(tap: tap, enable: true)
             }
@@ -181,8 +352,20 @@ final class HotkeyManager {
             return Unmanaged.passUnretained(event)
         }
 
+        // Skip events injected by KeystrokeInjector (prevents double-processing)
+        let userData = event.getIntegerValueField(.eventSourceUserData)
+        if userData == KeystrokeInjector.injectedEventMarker {
+            return Unmanaged.passUnretained(event)
+        }
+
         let keyCode = CGKeyCode(event.getIntegerValueField(.keyboardEventKeycode))
         let flags = event.flags
+
+        // Debug: Log all keypresses with modifiers
+        let hasModifiers = flags.intersection([.maskShift, .maskCommand, .maskAlternate, .maskControl]).rawValue != 0
+        if hasModifiers {
+            NSLog("🔑 [HotkeyManager] Key: \(keyCode), Flags: \(flags.rawValue), Expected master: \(config.masterKeyCode) with \(config.masterModifiers.rawValue)")
+        }
 
         // Check for master shortcut (⇧⌘⌥C by default)
         if matchesShortcut(keyCode: keyCode, flags: flags,

@@ -20,13 +20,13 @@ This app keeps secrets in encrypted RAM. Nothing hits disk. Quit the app, secret
 
 ### Store something
 
-1. `⇧⌘⌥C`
+1. `⌃⌥⇧⌘C` (hyper+C)
 2. Press a key (e.g., `s`)
 3. Type your secret, hit Enter
 
 ### Recall it
 
-`⇧⌘⌥S` types it into the focused app.
+`⌃⌥⇧⌘S` (hyper+S) types it into the focused app.
 
 ### Menu bar
 

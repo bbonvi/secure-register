@@ -33,13 +33,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - Hotkey Setup
 
     private func setupHotkeys() {
-        guard AXIsProcessTrusted() else { return }
+        let trusted = AXIsProcessTrusted()
+        NSLog("🔑 [SecureRegister] AXIsProcessTrusted: \(trusted)")
+
+        guard trusted else {
+            NSLog("🔑 [SecureRegister] Accessibility NOT granted - hotkeys disabled")
+            return
+        }
 
         hotkeyManager = HotkeyManager()
         hotkeyManager?.delegate = self
 
-        if hotkeyManager?.start() == false {
+        let started = hotkeyManager?.start() ?? false
+        NSLog("🔑 [SecureRegister] HotkeyManager.start() returned: \(started)")
+
+        if !started {
+            NSLog("🔑 [SecureRegister] Failed to start hotkey manager!")
             hotkeyManager = nil
+        } else {
+            NSLog("🔑 [SecureRegister] Hotkeys active! Press ⌃⌥⇧⌘C to test")
         }
     }
 

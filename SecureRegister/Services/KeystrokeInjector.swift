@@ -24,7 +24,17 @@ final class KeystrokeInjector {
     // MARK: - Configuration
 
     /// Delay between keystrokes in seconds.
-    static let interKeyDelay: TimeInterval = 0.005  // 5ms
+    static let interKeyDelay: TimeInterval = 0.008  // 8ms between characters
+
+    /// Delay between keyDown and keyUp for a single keystroke.
+    static let keyPressDelay: TimeInterval = 0.008  // 8ms key held
+
+    /// Initial delay before starting injection (lets target app prepare).
+    static let initialDelay: TimeInterval = 0.05  // 50ms
+
+    /// Magic value to mark injected events (so HotkeyManager ignores them).
+    /// Internal so HotkeyManager can check for this marker.
+    static let injectedEventMarker: Int64 = 0x5345_4352  // "SECR" in hex
 
     // MARK: - Character Mapping
 
@@ -172,74 +182,45 @@ final class KeystrokeInjector {
     }
 
     /// Types the given string as keystrokes.
-    /// Unsupported characters are silently skipped.
+    /// Matches Hammerspoon's synchronous implementation exactly.
     ///
     /// - Parameters:
     ///   - text: String to type
     ///   - completion: Called when typing completes (on main queue)
     static func typeText(_ text: String, completion: (() -> Void)? = nil) {
-        let characters = Array(text)
-        guard !characters.isEmpty else {
+        guard !text.isEmpty else {
             completion?()
             return
         }
 
-        typeCharacters(characters, index: 0, completion: completion)
-    }
+        // Hammerspoon types synchronously - no delays
+        // Create events once and reuse (like Hammerspoon)
+        guard let keyDown = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: true),
+              let keyUp = CGEvent(keyboardEventSource: nil, virtualKey: 0, keyDown: false) else {
+            completion?()
+            return
+        }
 
-    // MARK: - Private Implementation
-
-    /// Recursively types characters with delay between each.
-    private static func typeCharacters(
-        _ characters: [Character],
-        index: Int,
-        completion: (() -> Void)?
-    ) {
-        guard index < characters.count else {
-            DispatchQueue.main.async {
-                completion?()
+        // Type each character synchronously (exactly like Hammerspoon)
+        for char in text {
+            var buffer: UniChar = 0
+            for unit in String(char).utf16 {
+                buffer = unit
+                break
             }
-            return
+
+            // Clear flags and set unicode (Hammerspoon does this per-character)
+            keyDown.flags = CGEventFlags(rawValue: 0)
+            keyDown.keyboardSetUnicodeString(stringLength: 1, unicodeString: &buffer)
+            keyDown.post(tap: .cghidEventTap)
+
+            keyUp.flags = CGEventFlags(rawValue: 0)
+            keyUp.keyboardSetUnicodeString(stringLength: 1, unicodeString: &buffer)
+            keyUp.post(tap: .cghidEventTap)
         }
 
-        let char = characters[index]
-
-        // Type the character (or skip if unsupported)
-        typeCharacter(char)
-
-        // Schedule next character with delay
-        DispatchQueue.main.asyncAfter(deadline: .now() + interKeyDelay) {
-            typeCharacters(characters, index: index + 1, completion: completion)
+        DispatchQueue.main.async {
+            completion?()
         }
-    }
-
-    /// Types a single character using CGEvent.
-    private static func typeCharacter(_ char: Character) {
-        guard let mapping = characterToKey[char] else {
-            // Unsupported character - silently skip per spec
-            return
-        }
-
-        let source = CGEventSource(stateID: .hidSystemState)
-
-        // Create keyDown event
-        guard let keyDown = CGEvent(keyboardEventSource: source, virtualKey: mapping.keyCode, keyDown: true) else {
-            return
-        }
-
-        // Create keyUp event
-        guard let keyUp = CGEvent(keyboardEventSource: source, virtualKey: mapping.keyCode, keyDown: false) else {
-            return
-        }
-
-        // Apply shift modifier if needed
-        if mapping.needsShift {
-            keyDown.flags = .maskShift
-            keyUp.flags = .maskShift
-        }
-
-        // Post events
-        keyDown.post(tap: .cghidEventTap)
-        keyUp.post(tap: .cghidEventTap)
     }
 }

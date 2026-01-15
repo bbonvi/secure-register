@@ -2,6 +2,13 @@ import AppKit
 import Carbon.HIToolbox
 import SwiftUI
 
+// MARK: - Custom Panel (allows keyboard focus for borderless window)
+
+private class KeyablePanel: NSPanel {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
 // MARK: - Panel State
 
 private enum PanelPhase {
@@ -62,9 +69,9 @@ final class RegisterInputPanelController {
     private func createPanel() {
         let contentRect = NSRect(x: 0, y: 0, width: 280, height: 100)
 
-        panel = NSPanel(
+        panel = KeyablePanel(
             contentRect: contentRect,
-            styleMask: [.borderless, .nonactivatingPanel, .fullSizeContentView],
+            styleMask: [.borderless, .fullSizeContentView],
             backing: .buffered,
             defer: false
         )
@@ -206,6 +213,13 @@ final class RegisterInputPanelController {
 
         // Resize panel for value entry
         resizePanel(width: 320, height: 120)
+
+        // Force panel to accept keyboard focus for SecureField
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+            guard let panel = self?.panel else { return }
+            NSApp.activate(ignoringOtherApps: true)
+            panel.makeKeyAndOrderFront(nil)
+        }
     }
 
     private func resizePanel(width: CGFloat, height: CGFloat) {
