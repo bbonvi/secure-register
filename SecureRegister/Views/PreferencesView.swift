@@ -43,6 +43,15 @@ final class PreferencesWindowController {
     }
 }
 
+// MARK: - Recording Field Enum
+
+/// Tracks which shortcut field is currently recording (exclusive focus).
+enum RecordingField: Equatable {
+    case none
+    case masterShortcut
+    case recallModifier
+}
+
 // MARK: - PreferencesView
 
 struct PreferencesView: View {
@@ -52,6 +61,9 @@ struct PreferencesView: View {
     @State private var masterKeyCode: CGKeyCode
     @State private var recallModifiers: CGEventFlags
     @State private var launchAtLogin: Bool
+
+    /// Single source of truth for which field is recording (ensures mutual exclusivity).
+    @State private var recordingField: RecordingField = .none
 
     init(onClose: @escaping () -> Void) {
         self.onClose = onClose
@@ -69,12 +81,22 @@ struct PreferencesView: View {
                 LabeledContent("Master Shortcut") {
                     ShortcutRecorderView(
                         modifiers: $masterModifiers,
-                        keyCode: $masterKeyCode
+                        keyCode: $masterKeyCode,
+                        isRecording: Binding(
+                            get: { recordingField == .masterShortcut },
+                            set: { recordingField = $0 ? .masterShortcut : .none }
+                        )
                     )
                 }
 
                 LabeledContent("Recall Modifier") {
-                    ModifierRecorderView(modifiers: $recallModifiers)
+                    ModifierRecorderView(
+                        modifiers: $recallModifiers,
+                        isRecording: Binding(
+                            get: { recordingField == .recallModifier },
+                            set: { recordingField = $0 ? .recallModifier : .none }
+                        )
+                    )
                 }
             } header: {
                 Text("Keyboard Shortcuts")
@@ -177,8 +199,7 @@ extension Notification.Name {
 struct ShortcutRecorderView: View {
     @Binding var modifiers: CGEventFlags
     @Binding var keyCode: CGKeyCode
-
-    @State private var isRecording = false
+    @Binding var isRecording: Bool
 
     var body: some View {
         Button(action: { isRecording = true }) {
@@ -235,8 +256,7 @@ struct ShortcutRecorderView: View {
 /// Records only modifier keys.
 struct ModifierRecorderView: View {
     @Binding var modifiers: CGEventFlags
-
-    @State private var isRecording = false
+    @Binding var isRecording: Bool
 
     var body: some View {
         Button(action: { isRecording = true }) {
@@ -245,7 +265,7 @@ struct ModifierRecorderView: View {
                     .frame(minWidth: 100, alignment: .leading)
 
                 if isRecording {
-                    Text("Press modifiers...")
+                    Text("Hold modifiers, then release")
                         .foregroundColor(.secondary)
                         .font(.caption)
                 }
@@ -290,20 +310,32 @@ struct ShortcutCaptureView: NSViewRepresentable {
     @Binding var isRecording: Bool
     let onCapture: (CGEventFlags, CGKeyCode) -> Void
 
-    func makeNSView(context: Context) -> NSView {
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> ShortcutCaptureNSView {
         let view = ShortcutCaptureNSView()
-        view.onCapture = onCapture
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {
-        guard let captureView = nsView as? ShortcutCaptureNSView else { return }
-        captureView.isRecordingEnabled = isRecording
+    func updateNSView(_ nsView: ShortcutCaptureNSView, context: Context) {
+        // Update callbacks on every render to avoid stale closures
+        nsView.onCapture = onCapture
+        nsView.onCancel = { [self] in
+            DispatchQueue.main.async {
+                self.isRecording = false
+            }
+        }
+        nsView.isRecordingEnabled = isRecording
     }
+
+    class Coordinator {}
 }
 
-private class ShortcutCaptureNSView: NSView {
+class ShortcutCaptureNSView: NSView {
     var onCapture: ((CGEventFlags, CGKeyCode) -> Void)?
+    var onCancel: (() -> Void)?
     var isRecordingEnabled = false {
         didSet {
             if isRecordingEnabled {
@@ -323,7 +355,7 @@ private class ShortcutCaptureNSView: NSView {
 
             // Escape cancels recording
             if event.keyCode == UInt16(kVK_Escape) {
-                self.isRecordingEnabled = false
+                self.onCancel?()
                 return nil
             }
 
@@ -365,20 +397,32 @@ struct ModifierCaptureView: NSViewRepresentable {
     @Binding var isRecording: Bool
     let onCapture: (CGEventFlags) -> Void
 
-    func makeNSView(context: Context) -> NSView {
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    func makeNSView(context: Context) -> ModifierCaptureNSView {
         let view = ModifierCaptureNSView()
-        view.onCapture = onCapture
         return view
     }
 
-    func updateNSView(_ nsView: NSView, context: Context) {
-        guard let captureView = nsView as? ModifierCaptureNSView else { return }
-        captureView.isRecordingEnabled = isRecording
+    func updateNSView(_ nsView: ModifierCaptureNSView, context: Context) {
+        // Update callbacks on every render to avoid stale closures
+        nsView.onCapture = onCapture
+        nsView.onCancel = { [self] in
+            DispatchQueue.main.async {
+                self.isRecording = false
+            }
+        }
+        nsView.isRecordingEnabled = isRecording
     }
+
+    class Coordinator {}
 }
 
-private class ModifierCaptureNSView: NSView {
+class ModifierCaptureNSView: NSView {
     var onCapture: ((CGEventFlags) -> Void)?
+    var onCancel: (() -> Void)?
     var isRecordingEnabled = false {
         didSet {
             if isRecordingEnabled {
@@ -402,7 +446,7 @@ private class ModifierCaptureNSView: NSView {
 
             // Escape cancels recording
             if event.type == .keyDown, event.keyCode == UInt16(kVK_Escape) {
-                self.isRecordingEnabled = false
+                self.onCancel?()
                 return nil
             }
 
@@ -416,8 +460,19 @@ private class ModifierCaptureNSView: NSView {
                 return nil
             }
 
-            // Track modifier changes
-            self.pendingModifiers = self.convertToCGEventFlags(event.modifierFlags)
+            // Track modifier changes via flagsChanged
+            let currentModifiers = self.convertToCGEventFlags(event.modifierFlags)
+            let relevantModifiers: CGEventFlags = [.maskControl, .maskAlternate, .maskShift, .maskCommand]
+            let activeModifiers = currentModifiers.intersection(relevantModifiers)
+
+            if activeModifiers.rawValue != 0 {
+                // User is holding modifiers - UNION with pending to accumulate all pressed modifiers
+                // This ensures we capture the full combination even as keys are released one by one
+                self.pendingModifiers = self.pendingModifiers.union(activeModifiers)
+            } else if self.pendingModifiers.rawValue != 0 {
+                // User released all modifiers after holding some - confirm the selection
+                self.onCapture?(self.pendingModifiers)
+            }
             return event
         }
     }
