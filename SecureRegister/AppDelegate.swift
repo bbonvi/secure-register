@@ -24,10 +24,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             name: .shortcutConfigDidChange,
             object: nil
         )
+        NotificationCenter.default.addObserver(
+            self,
+            selector: #selector(menuBarVisibilityDidChange),
+            name: .menuBarVisibilityDidChange,
+            object: nil
+        )
     }
 
     @objc private func shortcutConfigDidChange() {
         hotkeyManager?.reloadConfig()
+    }
+
+    @objc private func menuBarVisibilityDidChange() {
+        let hideMenuBar = UserDefaults.standard.bool(forKey: "HideMenuBar")
+        statusItem.isVisible = !hideMenuBar
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        openPreferences()
+        return true
     }
 
     // MARK: - Hotkey Setup
@@ -104,6 +120,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         menu = NSMenu()
         rebuildMenu()
         statusItem.menu = menu
+
+        // Apply saved menu bar visibility setting
+        let hideMenuBar = UserDefaults.standard.bool(forKey: "HideMenuBar")
+        statusItem.isVisible = !hideMenuBar
     }
 
     func rebuildMenu() {

@@ -20,7 +20,8 @@ final class PreferencesWindowController {
         }
 
         let hostingView = NSHostingView(rootView: preferencesView)
-        hostingView.frame = NSRect(x: 0, y: 0, width: 400, height: 280)
+        let fittingSize = hostingView.fittingSize
+        hostingView.frame = NSRect(origin: .zero, size: fittingSize)
 
         window = NSWindow(
             contentRect: hostingView.frame,
@@ -28,6 +29,7 @@ final class PreferencesWindowController {
             backing: .buffered,
             defer: false
         )
+        window?.setContentSize(fittingSize)
 
         window?.title = "Secure Register Preferences"
         window?.contentView = hostingView
@@ -61,6 +63,7 @@ struct PreferencesView: View {
     @State private var masterKeyCode: CGKeyCode
     @State private var recallModifiers: CGEventFlags
     @State private var launchAtLogin: Bool
+    @State private var hideMenuBar: Bool
 
     /// Single source of truth for which field is recording (ensures mutual exclusivity).
     @State private var recordingField: RecordingField = .none
@@ -73,6 +76,7 @@ struct PreferencesView: View {
         _masterKeyCode = State(initialValue: config.masterKeyCode)
         _recallModifiers = State(initialValue: config.recallModifiers)
         _launchAtLogin = State(initialValue: PreferencesView.isLaunchAtLoginEnabled())
+        _hideMenuBar = State(initialValue: UserDefaults.standard.bool(forKey: "HideMenuBar"))
     }
 
     var body: some View {
@@ -111,6 +115,11 @@ struct PreferencesView: View {
                     .onChange(of: launchAtLogin) { newValue in
                         setLaunchAtLogin(newValue)
                     }
+                Toggle("Hide Menu Bar Icon", isOn: $hideMenuBar)
+                    .onChange(of: hideMenuBar) { newValue in
+                        UserDefaults.standard.set(newValue, forKey: "HideMenuBar")
+                        NotificationCenter.default.post(name: .menuBarVisibilityDidChange, object: nil)
+                    }
             } header: {
                 Text("General")
             }
@@ -122,12 +131,16 @@ struct PreferencesView: View {
                         resetToDefaults()
                     }
                     .buttonStyle(.bordered)
+                    Button("Quit App") {
+                        NSApplication.shared.terminate(nil)
+                    }
+                    .buttonStyle(.bordered)
                     Spacer()
                 }
             }
         }
         .formStyle(.grouped)
-        .frame(width: 400, height: 280)
+        .frame(width: 400)
         .onChange(of: masterModifiers) { _ in saveConfig() }
         .onChange(of: masterKeyCode) { _ in saveConfig() }
         .onChange(of: recallModifiers) { _ in saveConfig() }
@@ -191,6 +204,7 @@ struct PreferencesView: View {
 
 extension Notification.Name {
     static let shortcutConfigDidChange = Notification.Name("shortcutConfigDidChange")
+    static let menuBarVisibilityDidChange = Notification.Name("menuBarVisibilityDidChange")
 }
 
 // MARK: - Shortcut Recorder View
